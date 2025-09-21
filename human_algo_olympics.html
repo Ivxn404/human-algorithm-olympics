@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Human Algorithm Olympics</title>
+  <style>
+    body {background:#171c24;}
+    #panel{width:490px;padding:16px 30px;background:#23263a;color:#fff;margin:32px auto 0;font-family:monospace;border-radius:13px;}
+    #game{margin:34px auto;width:380px;}
+    .btn{font-size:19px;background:#2e8ced;color:#fff;border:none;padding:11px 19px;border-radius:7px;margin:6px 10px;}
+    #record{margin-top:18px;font-size:15px;color:#acf}
+    #botrec{margin-top:10px;color:#ada;}
+  </style>
+</head>
+<body>
+<div id="panel">
+  <b>Human Algorithm Olympics</b><br>
+  <div id="game"></div>
+  <div id="record"></div>
+  <div id="botrec"></div>
+</div>
+<script>
+// --- Game: "Reach Sum 23" ---
+// Start at 0, on each turn add 1, 2, or 3 (cannot repeat your own last two moves!)
+// First to hit 23 wins (if both reach, lower total wins).
+
+let human = {turns:[], score:0, memory:[null,null]};
+let bot = {turns:[], score:0};
+let state = {current:0, turn:0, over:false, record:[]};
+
+// Bot strategy: random but skips last two same as human if possible
+function botMove(){
+  let opts = [1,2,3].filter(n=>!human.memory.includes(n));
+  if(opts.length===0) opts=[1,2,3];
+  let pick = opts[Math.floor(Math.random()*opts.length)];
+  bot.turns.push(pick);
+  state.current += pick;
+  bot.score = state.current;
+  state.record.push(`🤖 Bot +${pick} → ${state.current}`);
+  return pick;
+}
+
+function drawGame(){
+  let g = document.getElementById('game');
+  let memShow = human.memory.map(x=>x?`+${x}`:"-").join(" , ");
+  let moves = [1,2,3].filter(n=>!human.memory.includes(n) || human.memory.every(x=>x===null))
+    .map(n=>`<button class='btn' onclick='playMove(${n})'>+${n}</button>`).join('');
+  if(state.over) {
+    g.innerHTML = `<b>Game Over!</b><br>Your score: ${human.score}<br>Bot score: ${bot.score || "?"}<br>See records below.<br><button class='btn' onclick='resetGame()'>Restart</button>`;
+    return;
+  }
+  g.innerHTML = `<b>Goal: Reach 23 (exact)</b><br>
+    Current sum: <b>${state.current}</b><br>
+    Your allowed memory: [${memShow}]<br>
+    Your next move: ${moves}`;
+}
+window.playMove = function(n){
+  human.turns.push(n);
+  human.memory = [human.memory[1], n];
+  state.current += n;
+  human.score = state.current;
+  state.record.push(`🧑‍💻 You +${n} → ${state.current}`);
+  if(state.current >= 23) { finishGame(); return; }
+  // Bot turn
+  let b = botMove();
+  if(state.current >= 23) { finishGame(); return; }
+  drawGame();
+}
+function finishGame(){
+  state.over = true;
+  let res;
+  if(human.score===23 && bot.score===23) res = "Tied!";
+  else if(human.score===23 && (!bot.score || bot.score>23)) res = "You win!";
+  else if(bot.score===23 && human.score!==23) res = "Bot wins!";
+  else res = (human.score<bot.score) ? "You (human) win: closest!" : "Bot wins: closest!";
+  setTimeout(()=>{ drawGame(); }, 300);
+  showRecord(res);
+}
+function showRecord(res){
+  let txt = `<b>Result:</b> <span style='color:#aef'>${res}</span><br><br><b>Move History:</b><br>${state.record.join("<br>")}`;
+  document.getElementById('record').innerHTML = txt;
+  let botShort = bot.turns.length ? bot.turns.map(x=>`+${x}`).join(", "):"";
+  document.getElementById('botrec').innerHTML = botShort ? ("Bot moves: "+botShort) : "";
+}
+window.resetGame = function(){
+  human = {turns:[], score:0, memory:[null,null]};
+  bot = {turns:[], score:0};
+  state.current=0; state.turn=0; state.over=false; state.record=[];
+  document.getElementById('record').textContent = "";
+  document.getElementById('botrec').textContent = "";
+  drawGame();
+}
+drawGame();
+</script>
+</body>
+</html>
